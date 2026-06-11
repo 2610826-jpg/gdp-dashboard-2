@@ -1,19 +1,53 @@
-# :earth_americas: GDP dashboard template
+import streamlit as st
 
-A simple Streamlit app showing the GDP of different countries in the world.
+# 1. 앱 제목 및 상단 꾸미기
+st.title("🏋️‍♂️ 요일별 운동 추천 프로그램")
+st.markdown("오늘의 요일을 선택하거나, 알고 싶은 운동 부위를 검색해 보세요!")
+st.divider()
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://gdp-dashboard-template.streamlit.app/)
+# 데이터 정의
+days = ["월", "화", "수", "목", "금", "토", "일"]
+items = ["팔", "다리", "복부", "등", "휴식", "휴식", "휴식"]
 
-### How to run it on your own machine
+# 운동 정보 딕셔너리 (원본 코드의 조건문을 깔끔하게 정리)
+workout_info = {
+    "팔": {"추천": "이두 컬", "주의": "손목이 꺾이지 않도록 주의"},
+    "다리": {"추천": "스쿼트", "주의": "무릎 부상 주의"},
+    "복부": {"추천": "윗몸 말아올리기", "주의": "목이 꺾이지 않도록 주의"},
+    "등": {"추천": "턱걸이", "주의": "팔을 최대한 쓰지 않도록 주의"}
+}
 
-1. Install the requirements
+# -------------------------------------------------------------
+# 기능 1: 요일별 운동 확인하기
+# -------------------------------------------------------------
+st.header("📅 오늘의 요일 확인")
 
-   ```
-   $ pip install -r requirements.txt
-   ```
+# 사용자에게 요일 입력 받기 (셀렉트박스로 오타 방지)
+today = st.selectbox("오늘의 요일을 선택하세요:", days)
 
-2. Run the app
+# 선택된 요일의 인덱스 찾기
+if today in days:
+    idx = days.index(today)
+    today_item = items[idx]
+    
+    st.info(f"오늘은 **'{today_item}'** 운동(또는 휴식)할 차례입니다.")
 
-   ```
-   $ streamlit run streamlit_app.py
+st.divider()
+
+# -------------------------------------------------------------
+# 기능 2: 부위별 추천 운동 검색하기
+# -------------------------------------------------------------
+st.header("🔍 부위별 운동 정보 검색")
+
+# 웹 앱 특성상 무한루프(while True) 대신 사용자가 버튼을 누르거나 선택할 때마다 화면이 갱신됩니다.
+search = st.selectbox("궁금한 부위를 선택하세요:", ["선택하세요", "팔", "다리", "복부", "등", "가슴"])
+
+if search != "선택하세요":
+    if search in workout_info:
+        info = workout_info[search]
+        # 이쁘게 카드 형태로 출력
+        st.success(f"**💪 추천 운동:** {info['추천']}")
+        st.warning(f"**⚠️ 주의 사항:** {info['주의']}")
+    else:
+        st.error("해당 부위의 정보를 준비 중입니다.")
    ```

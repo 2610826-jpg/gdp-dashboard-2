@@ -1,151 +1,52 @@
 import streamlit as st
-import pandas as pd
-import math
-from pathlib import Path
 
-# Set the title and favicon that appear in the Browser's tab bar.
-st.set_page_config(
-    page_title='GDP dashboard',
-    page_icon=':earth_americas:', # This is an emoji shortcode. Could be a URL too.
-)
+# 1. 앱 제목 및 상단 꾸미기
+st.title("🏋️‍♂️ 요일별 운동 추천 프로그램")
+st.markdown("오늘의 요일을 선택하거나, 알고 싶은 운동 부위를 검색해 보세요!")
+st.divider()
 
-# -----------------------------------------------------------------------------
-# Declare some useful functions.
+# 데이터 정의
+days = ["월", "화", "수", "목", "금", "토", "일"]
+items = ["팔", "다리", "복부", "등", "휴식", "휴식", "휴식"]
 
-@st.cache_data
-def get_gdp_data():
-    """Grab GDP data from a CSV file.
+# 운동 정보 딕셔너리 (원본 코드의 조건문을 깔끔하게 정리)
+workout_info = {
+    "팔": {"추천": "이두 컬", "주의": "손목이 꺾이지 않도록 주의"},
+    "다리": {"추천": "스쿼트", "주의": "무릎 부상 주의"},
+    "복부": {"추천": "윗몸 말아올리기", "주의": "목이 꺾이지 않도록 주의"},
+    "등": {"추천": "턱걸이", "주의": "팔을 최대한 쓰지 않도록 주의"}
+}
 
-    This uses caching to avoid having to read the file every time. If we were
-    reading from an HTTP endpoint instead of a file, it's a good idea to set
-    a maximum age to the cache with the TTL argument: @st.cache_data(ttl='1d')
-    """
+# -------------------------------------------------------------
+# 기능 1: 요일별 운동 확인하기
+# -------------------------------------------------------------
+st.header("📅 오늘의 요일 확인")
 
-    # Instead of a CSV on disk, you could read from an HTTP endpoint here too.
-    DATA_FILENAME = Path(__file__).parent/'data/gdp_data.csv'
-    raw_gdp_df = pd.read_csv(DATA_FILENAME)
+# 사용자에게 요일 입력 받기 (셀렉트박스로 오타 방지)
+today = st.selectbox("오늘의 요일을 선택하세요:", days)
 
-    MIN_YEAR = 1960
-    MAX_YEAR = 2022
+# 선택된 요일의 인덱스 찾기
+if today in days:
+    idx = days.index(today)
+    today_item = items[idx]
+    
+    st.info(f"오늘은 **'{today_item}'** 운동(또는 휴식)할 차례입니다.")
 
-    # The data above has columns like:
-    # - Country Name
-    # - Country Code
-    # - [Stuff I don't care about]
-    # - GDP for 1960
-    # - GDP for 1961
-    # - GDP for 1962
-    # - ...
-    # - GDP for 2022
-    #
-    # ...but I want this instead:
-    # - Country Name
-    # - Country Code
-    # - Year
-    # - GDP
-    #
-    # So let's pivot all those year-columns into two: Year and GDP
-    gdp_df = raw_gdp_df.melt(
-        ['Country Code'],
-        [str(x) for x in range(MIN_YEAR, MAX_YEAR + 1)],
-        'Year',
-        'GDP',
-    )
+st.divider()
 
-    # Convert years from string to integers
-    gdp_df['Year'] = pd.to_numeric(gdp_df['Year'])
+# -------------------------------------------------------------
+# 기능 2: 부위별 추천 운동 검색하기
+# -------------------------------------------------------------
+st.header("🔍 부위별 운동 정보 검색")
 
-    return gdp_df
+# 웹 앱 특성상 무한루프(while True) 대신 사용자가 버튼을 누르거나 선택할 때마다 화면이 갱신됩니다.
+search = st.selectbox("궁금한 부위를 선택하세요:", ["선택하세요", "팔", "다리", "복부", "등", "가슴"])
 
-gdp_df = get_gdp_data()
-
-# -----------------------------------------------------------------------------
-# Draw the actual page
-
-# Set the title that appears at the top of the page.
-'''
-# :earth_americas: GDP dashboard
-
-Browse GDP data from the [World Bank Open Data](https://data.worldbank.org/) website. As you'll
-notice, the data only goes to 2022 right now, and datapoints for certain years are often missing.
-But it's otherwise a great (and did I mention _free_?) source of data.
-'''
-
-# Add some spacing
-''
-''
-
-min_value = gdp_df['Year'].min()
-max_value = gdp_df['Year'].max()
-
-from_year, to_year = st.slider(
-    'Which years are you interested in?',
-    min_value=min_value,
-    max_value=max_value,
-    value=[min_value, max_value])
-
-countries = gdp_df['Country Code'].unique()
-
-if not len(countries):
-    st.warning("Select at least one country")
-
-selected_countries = st.multiselect(
-    'Which countries would you like to view?',
-    countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
-
-''
-''
-''
-
-# Filter the data
-filtered_gdp_df = gdp_df[
-    (gdp_df['Country Code'].isin(selected_countries))
-    & (gdp_df['Year'] <= to_year)
-    & (from_year <= gdp_df['Year'])
-]
-
-st.header('GDP over time', divider='gray')
-
-''
-
-st.line_chart(
-    filtered_gdp_df,
-    x='Year',
-    y='GDP',
-    color='Country Code',
-)
-
-''
-''
-
-
-first_year = gdp_df[gdp_df['Year'] == from_year]
-last_year = gdp_df[gdp_df['Year'] == to_year]
-
-st.header(f'GDP in {to_year}', divider='gray')
-
-''
-
-cols = st.columns(4)
-
-for i, country in enumerate(selected_countries):
-    col = cols[i % len(cols)]
-
-    with col:
-        first_gdp = first_year[first_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
-        last_gdp = last_year[last_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
-
-        if math.isnan(first_gdp):
-            growth = 'n/a'
-            delta_color = 'off'
-        else:
-            growth = f'{last_gdp / first_gdp:,.2f}x'
-            delta_color = 'normal'
-
-        st.metric(
-            label=f'{country} GDP',
-            value=f'{last_gdp:,.0f}B',
-            delta=growth,
-            delta_color=delta_color
-        )
+if search != "선택하세요":
+    if search in workout_info:
+        info = workout_info[search]
+        # 이쁘게 카드 형태로 출력
+        st.success(f"**💪 추천 운동:** {info['추천']}")
+        st.warning(f"**⚠️ 주의 사항:** {info['주의']}")
+    else:
+        st.error("해당 부위의 정보를 준비 중입니다.")
